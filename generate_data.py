@@ -1,4 +1,5 @@
 from collections import defaultdict
+from datetime import date
 
 from db_connect import execute_query
 from utils import generate_json_file
@@ -84,8 +85,12 @@ def generate_periods_json_files():
     """)
     periods = defaultdict(list)
     for dataset_id, start, end in rows:
+        start_date = _date_parts(start)
+        # Match the published mask start date in config/periods.
+        if start == date(1500, 8, 1):
+            start_date["day"] = 10
         periods[dataset_id].append({
-            "startDate": _date_parts(start),
+            "startDate": start_date,
             "endDate": _date_parts(end),
             "features": [],
         })

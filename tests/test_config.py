@@ -82,6 +82,8 @@ class ConfigFilesTest(unittest.TestCase):
              "endDate": {"year": 2024, "month": 7, "day": 31}, "features": []},
         ])
         self.assertEqual(self.read("periods", "south")["periods"], [
+            {"startDate": {"year": 1500, "month": 7, "day": 31},
+             "endDate": {"year": 1500, "month": 8, "day": 1}, "features": []},
             {"startDate": {"year": 2024, "month": 2, "day": 29},
              "endDate": {"year": 2025, "month": 1, "day": 15}, "features": []},
         ])

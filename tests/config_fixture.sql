@@ -11,8 +11,9 @@ INSERT INTO data VALUES (1, 'TEST NORTH', 'series A'), (2, 'TEST SOUTH', 'series
 INSERT INTO class VALUES (10, 'forest', 'native'), (20, 'water', NULL), (30, 'field', 'open');
 INSERT INTO data_class VALUES (1, 1, 20), (2, 1, 10), (3, 2, 30), (4, 1, 10);
 INSERT INTO period VALUES
-    (1, 1, '2023-08-01', '2024-07-31'), (2, 1, '1500-08-10', '2000-07-31'),
-    (3, 2, '2024-02-29', '2025-01-15'), (4, 1, '2023-08-01', '2024-07-31');
+    (1, 1, '2023-08-01', '2024-07-31'), (2, 1, '1500-08-01', '2000-07-31'),
+    (3, 2, '2024-02-29', '2025-01-15'), (4, 1, '2023-08-01', '2024-07-31'),
+    (5, 2, '1500-07-31', '1500-08-01');
 
 INSERT INTO loi VALUES (1, 'uf'), (2, 'mun'), (3, 'consunit'), (4, 'indi');
 INSERT INTO loinames VALUES
