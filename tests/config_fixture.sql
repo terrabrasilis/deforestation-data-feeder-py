@@ -19,11 +19,13 @@ INSERT INTO loi VALUES (1, 'uf'), (2, 'mun'), (3, 'consunit'), (4, 'indi');
 INSERT INTO loinames VALUES
     (101, 'Mato Grosso', NULL), (102, 'Vila Nova', 5100001),
     (103, 'Vila Nova', 5200001), (104, 'Lago Azul_mAtO gRoSsO', 5100002),
-    (105, 'Reserva Azul', 71), (106, 'Área Sul', NULL);
+    (105, 'Reserva Azul', 71), (106, 'Área Sul', NULL),
+    (107, 'Serra Azul_MT', 5100003), (108, 'Porto_do Vale_inválido', 5200002);
 INSERT INTO loi_loinames VALUES
     (301, 1, 101), (302, 2, 102), (303, 2, 103), (304, 2, 104),
-    (305, 3, 105), (306, 4, 106), (307, 2, 102), (308, 3, NULL);
+    (305, 3, 105), (306, 4, 106), (307, 2, 102), (308, 3, NULL),
+    (309, 2, 107), (310, 2, 108);
 INSERT INTO data_loi_loinames VALUES
     (801, 1, 301), (802, 1, 302), (803, 1, 303), (804, 1, 304),
     (805, 1, 305), (806, 2, 306), (807, 1, 307), (808, 1, 302),
-    (809, 2, 308);
+    (809, 2, 308), (810, 1, 309), (811, 1, 310);

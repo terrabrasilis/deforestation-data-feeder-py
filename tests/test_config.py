@@ -106,7 +106,7 @@ class ConfigFilesTest(unittest.TestCase):
         ])
         self.assertEqual(self.read("loinames", "empty")["lois"], [])
 
-    def test_municipalities_gain_only_missing_state_suffix_and_keep_distinct_gids(self):
+    def test_municipalities_normalize_missing_and_invalid_state_suffixes(self):
         with redirect_stdout(StringIO()):
             feeder.generate_loinames_json_files()
         municipalities = next(layer for layer in self.read("loinames", "north")["lois"]
@@ -116,5 +116,7 @@ class ConfigFilesTest(unittest.TestCase):
                 {"gid": 102, "loiname": "Vila Nova_Mato Grosso", "codibge": 5100001},
                 {"gid": 103, "loiname": "Vila Nova_Goiás", "codibge": 5200001},
                 {"gid": 104, "loiname": "Lago Azul_mAtO gRoSsO", "codibge": 5100002},
+                {"gid": 107, "loiname": "Serra Azul_Mato Grosso", "codibge": 5100003},
+                {"gid": 108, "loiname": "Porto_do Vale_Goiás", "codibge": 5200002},
             ],
         })
