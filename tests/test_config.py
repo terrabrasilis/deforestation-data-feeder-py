@@ -72,7 +72,7 @@ class ConfigFilesTest(unittest.TestCase):
         ])
         self.assertEqual(self.read("lois", "empty")["lois"], [])
 
-    def test_periods_use_both_dates_and_are_ordered_per_dataset(self):
+    def test_periods_are_normalized_deduplicated_and_ordered_per_dataset(self):
         with redirect_stdout(StringIO()):
             feeder.generate_periods_json_files()
         self.assertEqual(self.read("periods", "north")["periods"], [
@@ -106,17 +106,21 @@ class ConfigFilesTest(unittest.TestCase):
         ])
         self.assertEqual(self.read("loinames", "empty")["lois"], [])
 
-    def test_municipalities_normalize_missing_and_invalid_state_suffixes(self):
+    def test_dashboard_can_read_municipality_names_and_state_suffixes(self):
         with redirect_stdout(StringIO()):
             feeder.generate_loinames_json_files()
         municipalities = next(layer for layer in self.read("loinames", "north")["lois"]
                               if layer["name"] == "mun")
-        self.assertEqual(municipalities, {
-            "gid": 2, "name": "mun", "loinames": [
-                {"gid": 102, "loiname": "Vila Nova_Mato Grosso", "codibge": 5100001},
-                {"gid": 103, "loiname": "Vila Nova_Goiás", "codibge": 5200001},
-                {"gid": 104, "loiname": "Lago Azul_mAtO gRoSsO", "codibge": 5100002},
-                {"gid": 107, "loiname": "Serra Azul_Mato Grosso", "codibge": 5100003},
-                {"gid": 108, "loiname": "Porto_do Vale_Goiás", "codibge": 5200002},
-            ],
-        })
+        self.assertEqual(municipalities["gid"], 2)
+        parsed = []
+        for entry in municipalities["loinames"]:
+            # The dashboard reads the municipality and state at indices 0 and 1.
+            municipality, state = entry["loiname"].split("_")
+            parsed.append((entry["gid"], municipality, state, entry["codibge"]))
+        self.assertEqual(parsed, [
+            (102, "Vila Nova", "Mato Grosso", 5100001),
+            (103, "Vila Nova", "Goiás", 5200001),
+            (104, "Lago Azul", "mAtO gRoSsO", 5100002),
+            (107, "Serra Azul", "Mato Grosso", 5100003),
+            (108, "Porto do Vale", "Goiás", 5200002),
+        ])

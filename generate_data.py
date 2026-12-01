@@ -80,35 +80,35 @@ def _date_parts(value):
 
 def generate_periods_json_files():
     rows = execute_query("""
-        SELECT DISTINCT id_data, start_date, end_date
+        SELECT id_data, start_date, end_date
         FROM period
         ORDER BY id_data, end_date, start_date
     """)
-    periods = defaultdict(list)
+    periods = defaultdict(dict)
     for dataset_id, start, end in rows:
-        start_date = _date_parts(start)
         # Match the published mask start date in config/periods.
         if start == date(1500, 8, 1):
-            start_date["day"] = 10
-        periods[dataset_id].append({
-            "startDate": start_date,
+            start = date(1500, 8, 10)
+        periods[dataset_id][(start, end)] = {
+            "startDate": _date_parts(start),
             "endDate": _date_parts(end),
             "features": [],
-        })
+        }
 
     for dataset in _datasets():
-        _write_config("periods", dataset, periods=periods[dataset["id"]])
+        _write_config("periods", dataset, periods=list(periods[dataset["id"]].values()))
 
 
 def _municipality_name(name, codibge):
     name_parts = name.rsplit("_", 1)
+    municipality = name_parts[0].replace("_", " ")
     if len(name_parts) == 2 and name_parts[1].upper() in STATE_SUFFIXES:
-        return name
+        return f"{municipality}_{name_parts[1]}"
     code = str(codibge)
     state = IBGE_STATES.get(code[:2])
     if len(code) != 7 or state is None:
         raise ValueError(f"Cannot determine the state of {name!r} from codibge {codibge!r}")
-    return f"{name_parts[0]}_{state}"
+    return f"{municipality}_{state}"
 
 
 def generate_loinames_json_files():

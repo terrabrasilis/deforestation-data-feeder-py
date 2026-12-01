@@ -13,12 +13,12 @@ INSERT INTO data_class VALUES (1, 1, 20), (2, 1, 10), (3, 2, 30), (4, 1, 10);
 INSERT INTO period VALUES
     (1, 1, '2023-08-01', '2024-07-31'), (2, 1, '1500-08-01', '2000-07-31'),
     (3, 2, '2024-02-29', '2025-01-15'), (4, 1, '2023-08-01', '2024-07-31'),
-    (5, 2, '1500-07-31', '1500-08-01');
+    (5, 2, '1500-07-31', '1500-08-01'), (6, 1, '1500-08-10', '2000-07-31');
 
 INSERT INTO loi VALUES (1, 'uf'), (2, 'mun'), (3, 'consunit'), (4, 'indi');
 INSERT INTO loinames VALUES
     (101, 'Mato Grosso', NULL), (102, 'Vila Nova', 5100001),
-    (103, 'Vila Nova', 5200001), (104, 'Lago Azul_mAtO gRoSsO', 5100002),
+    (103, 'Vila Nova', 5200001), (104, 'Lago_Azul_mAtO gRoSsO', 5100002),
     (105, 'Reserva Azul', 71), (106, 'Área Sul', NULL),
     (107, 'Serra Azul_MT', 5100003), (108, 'Porto_do Vale_inválido', 5200002);
 INSERT INTO loi_loinames VALUES
