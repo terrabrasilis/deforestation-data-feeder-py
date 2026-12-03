@@ -25,7 +25,7 @@ INSERT INTO loinames VALUES
     (109, 'Porto_do_Vale', 5200003), (110, 'Vila_Goiás', 5100004),
     (111, 'Serra_de Dentro_go', 5100005),
     (112, 'Goiás', 52), (113, 'Aldeia Norte', 72),
-    (114, 'Outra área', 73), (115, 'Rio Azul_Goiás', NULL);
+    (114, 'Outra área', 73), (115, 'Rio Azul_Goiás', 5200004);
 INSERT INTO loi_loinames VALUES
     (301, 1, 101), (302, 2, 102), (303, 2, 103), (304, 2, 104),
     (305, 3, 105), (306, 4, 106), (307, 2, 102), (308, 3, NULL),

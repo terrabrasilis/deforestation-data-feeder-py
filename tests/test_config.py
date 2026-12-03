@@ -124,6 +124,12 @@ class ConfigFilesTest(unittest.TestCase):
                     feeder.generate_loinames_json_files()
                 self.assertFalse(self.output.exists())
 
+    def test_loinames_reject_missing_municipality_code(self):
+        self.db.execute("UPDATE loinames SET codibge = NULL WHERE gid = 115")
+        with self.assertRaisesRegex(ValueError, "Rio Azul_Goiás.*115.*codibge"):
+            feeder.generate_loinames_json_files()
+        self.assertFalse(self.output.exists())
+
     def test_dashboard_can_read_municipality_names_and_state_suffixes(self):
         with redirect_stdout(StringIO()):
             feeder.generate_loinames_json_files()
@@ -134,8 +140,7 @@ class ConfigFilesTest(unittest.TestCase):
         for entry in municipalities["loinames"]:
             # The dashboard reads the municipality and state at indices 0 and 1.
             municipality, state = entry["loiname"].split("_")
-            parsed.append((entry["gid"], municipality, state, entry.get("codibge")))
-        self.assertNotIn("codibge", municipalities["loinames"][-1])
+            parsed.append((entry["gid"], municipality, state, entry["codibge"]))
         self.assertEqual(parsed, [
             (102, "Vila Nova", "Mato Grosso", 5100001),
             (103, "Vila Nova", "Goiás", 5200001),
@@ -145,5 +150,5 @@ class ConfigFilesTest(unittest.TestCase):
             (109, "Porto do Vale", "Goiás", 5200003),
             (110, "Vila", "Mato Grosso", 5100004),
             (111, "Serra de Dentro", "Mato Grosso", 5100005),
-            (115, "Rio Azul", "Goiás", None),
+            (115, "Rio Azul", "Goiás", 5200004),
         ])
