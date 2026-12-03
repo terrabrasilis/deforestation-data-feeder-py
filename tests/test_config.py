@@ -82,8 +82,10 @@ class ConfigFilesTest(unittest.TestCase):
              "endDate": {"year": 2024, "month": 7, "day": 31}, "features": []},
         ])
         self.assertEqual(self.read("periods", "south")["periods"], [
-            {"startDate": {"year": 1500, "month": 7, "day": 31},
+            {"startDate": {"year": 1499, "month": 7, "day": 31},
              "endDate": {"year": 1500, "month": 8, "day": 1}, "features": []},
+            {"startDate": {"year": 1500, "month": 8, "day": 10},
+             "endDate": {"year": 2007, "month": 7, "day": 31}, "features": []},
             {"startDate": {"year": 2024, "month": 2, "day": 29},
              "endDate": {"year": 2025, "month": 1, "day": 15}, "features": []},
         ])
@@ -122,5 +124,8 @@ class ConfigFilesTest(unittest.TestCase):
             (103, "Vila Nova", "Goiás", 5200001),
             (104, "Lago Azul", "mAtO gRoSsO", 5100002),
             (107, "Serra Azul", "Mato Grosso", 5100003),
-            (108, "Porto do Vale", "Goiás", 5200002),
+            (108, "Porto do Vale inválido", "Goiás", 5200002),
+            (109, "Porto do Vale", "Goiás", 5200003),
+            (110, "Vila", "Mato Grosso", 5100004),
+            (111, "Serra de Dentro", "Mato Grosso", 5100005),
         ])

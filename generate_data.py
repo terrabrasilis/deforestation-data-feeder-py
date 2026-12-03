@@ -18,6 +18,7 @@ IBGE_STATES = {
     "52": "Goiás", "53": "Distrito Federal",
 }
 STATE_SUFFIXES = {state.upper() for state in IBGE_STATES.values()}
+STATE_ABBREVIATIONS = set("AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split())
 
 
 def _metadata(record_id, name, description):
@@ -101,11 +102,15 @@ def generate_periods_json_files():
 
 def _municipality_name(name, codibge):
     name_parts = name.rsplit("_", 1)
-    municipality = name_parts[0].replace("_", " ")
-    if len(name_parts) == 2 and name_parts[1].upper() in STATE_SUFFIXES:
-        return f"{municipality}_{name_parts[1]}"
     code = str(codibge)
-    state = IBGE_STATES.get(code[:2])
+    state = IBGE_STATES.get(code[:2]) if len(code) == 7 else None
+    suffix = name_parts[1].upper() if len(name_parts) == 2 else None
+    if suffix in STATE_SUFFIXES or suffix in STATE_ABBREVIATIONS:
+        municipality = name_parts[0].replace("_", " ")
+        if suffix in STATE_SUFFIXES and (state is None or suffix == state.upper()):
+            return f"{municipality}_{name_parts[1]}"
+    else:
+        municipality = name.replace("_", " ")
     if len(code) != 7 or state is None:
         raise ValueError(f"Cannot determine the state of {name!r} from codibge {codibge!r}")
     return f"{municipality}_{state}"
