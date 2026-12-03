@@ -17,6 +17,7 @@ class ConfigFilesTest(unittest.TestCase):
         sqlite3.register_converter("DATE", lambda value: date.fromisoformat(value.decode()))
         db = sqlite3.connect(":memory:", detect_types=sqlite3.PARSE_DECLTYPES)
         self.addCleanup(db.close)
+        self.db = db
         db.executescript(Path(__file__).with_name("config_fixture.sql").read_text(encoding="utf-8"))
         def execute_query(sql):
             return db.execute(sql).fetchall()
@@ -69,6 +70,7 @@ class ConfigFilesTest(unittest.TestCase):
         self.assertEqual(self.read("lois", "south")["lois"], [
             {"gid": 3, "name": "consunit", "loinames": []},
             {"gid": 4, "name": "indi", "loinames": []},
+            {"gid": 5, "name": "other", "loinames": []},
         ])
         self.assertEqual(self.read("lois", "empty")["lois"], [])
 
@@ -91,22 +93,36 @@ class ConfigFilesTest(unittest.TestCase):
         ])
         self.assertEqual(self.read("periods", "empty")["periods"], [])
 
-    def test_loinames_use_geographic_gid_and_keep_any_nonnull_codibge(self):
+    def test_loinames_include_only_nonnull_municipality_and_state_codes(self):
         with redirect_stdout(StringIO()):
             feeder.generate_loinames_json_files()
         north = {layer["name"]: layer for layer in self.read("loinames", "north")["lois"]}
         self.assertEqual(set(north), {"uf", "mun", "consunit"})
         self.assertEqual(north["uf"], {
-            "gid": 1, "name": "uf", "loinames": [{"gid": 101, "loiname": "Mato Grosso"}],
+            "gid": 1, "name": "uf", "loinames": [
+                {"gid": 101, "loiname": "Mato Grosso"},
+                {"gid": 112, "loiname": "Goiás", "codibge": 52},
+            ],
         })
         self.assertEqual(north["consunit"]["loinames"], [
-            {"gid": 105, "loiname": "Reserva Azul", "codibge": 71},
+            {"gid": 105, "loiname": "Reserva Azul"},
         ])
         self.assertEqual(self.read("loinames", "south")["lois"], [
             {"gid": 3, "name": "consunit", "loinames": []},
-            {"gid": 4, "name": "indi", "loinames": [{"gid": 106, "loiname": "Área Sul"}]},
+            {"gid": 4, "name": "indi", "loinames": [
+                {"gid": 106, "loiname": "Área Sul"}, {"gid": 113, "loiname": "Aldeia Norte"},
+            ]},
+            {"gid": 5, "name": "other", "loinames": [{"gid": 114, "loiname": "Outra área"}]},
         ])
         self.assertEqual(self.read("loinames", "empty")["lois"], [])
+
+    def test_loinames_reject_invalid_state_codes(self):
+        for code in (99, 5100001):
+            with self.subTest(code=code):
+                self.db.execute("UPDATE loinames SET codibge = ? WHERE gid = 112", (code,))
+                with self.assertRaisesRegex(ValueError, f"Goiás.*{code}"):
+                    feeder.generate_loinames_json_files()
+                self.assertFalse(self.output.exists())
 
     def test_dashboard_can_read_municipality_names_and_state_suffixes(self):
         with redirect_stdout(StringIO()):
@@ -118,7 +134,8 @@ class ConfigFilesTest(unittest.TestCase):
         for entry in municipalities["loinames"]:
             # The dashboard reads the municipality and state at indices 0 and 1.
             municipality, state = entry["loiname"].split("_")
-            parsed.append((entry["gid"], municipality, state, entry["codibge"]))
+            parsed.append((entry["gid"], municipality, state, entry.get("codibge")))
+        self.assertNotIn("codibge", municipalities["loinames"][-1])
         self.assertEqual(parsed, [
             (102, "Vila Nova", "Mato Grosso", 5100001),
             (103, "Vila Nova", "Goiás", 5200001),
@@ -128,4 +145,5 @@ class ConfigFilesTest(unittest.TestCase):
             (109, "Porto do Vale", "Goiás", 5200003),
             (110, "Vila", "Mato Grosso", 5100004),
             (111, "Serra de Dentro", "Mato Grosso", 5100005),
+            (115, "Rio Azul", "Goiás", None),
         ])

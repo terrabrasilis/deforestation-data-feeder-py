@@ -133,8 +133,10 @@ def generate_loinames_json_files():
         if gid is not None:
             if loi_name == "mun":
                 name = _municipality_name(name, codibge)
+            if loi_name == "uf" and codibge is not None and str(codibge) not in IBGE_STATES:
+                raise ValueError(f"Invalid codibge for state {name!r} (gid {gid}): {codibge!r}")
             entry = {"gid": gid, "loiname": name}
-            if codibge is not None:
+            if loi_name in ("mun", "uf") and codibge is not None:
                 entry["codibge"] = codibge
             groups[loi_id]["loinames"].append(entry)
 
