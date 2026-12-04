@@ -1,232 +1,150 @@
 from collections import defaultdict
-import datetime
-import json
-import os
-from utils import generate_json_file
+from datetime import date
+
 from db_connect import execute_query
+from utils import generate_json_file
+
+
+# The first two digits of an IBGE municipality code identify its state.
+# Names follow DASHBOARD_UF_CODES in deforestation_dashboard/src/app/util/constants.ts.
+IBGE_STATES = {
+    "11": "Rondônia", "12": "Acre", "13": "Amazonas", "14": "Roraima",
+    "15": "Pará", "16": "Amapá", "17": "Tocantins", "21": "Maranhão",
+    "22": "Piauí", "23": "Ceará", "24": "Rio Grande do Norte", "25": "Paraíba",
+    "26": "Pernambuco", "27": "Alagoas", "28": "Sergipe", "29": "Bahia",
+    "31": "Minas Gerais", "32": "Espírito Santo", "33": "Rio de Janeiro",
+    "35": "São Paulo", "41": "Paraná", "42": "Santa Catarina",
+    "43": "Rio Grande do Sul", "50": "Mato Grosso do Sul", "51": "Mato Grosso",
+    "52": "Goiás", "53": "Distrito Federal",
+}
+STATE_SUFFIXES = {state.upper() for state in IBGE_STATES.values()}
+STATE_ABBREVIATIONS = set("AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split())
+
+
+def _metadata(record_id, name, description):
+    record = {"id": record_id, "name": name}
+    if description is not None:
+        record["description"] = description
+    return record
+
+
+def _datasets():
+    rows = execute_query('SELECT id, name, description FROM data ORDER BY id')
+    return [_metadata(*row) for row in rows]
+
+
+def _write_config(directory, dataset, **fields):
+    document = {"data": dataset, **fields} if fields else dataset
+    filename = dataset["name"].lower().replace(" ", "_") + ".json"
+    generate_json_file(document, f"./output/config/{directory}", filename)
 
 
 def generate_classes_json_files():
-    output_dir = './output/config/classes'
-    
-    get_data_class_query = 'SELECT c.id_data, d."name", d.description FROM "data_class" c INNER JOIN "data" d ON d.id = c.id_data;'
-    get_class_query = 'SELECT id, name, description FROM "class";'
-    
-    data_classes = execute_query(get_data_class_query)
-    classes = execute_query(get_class_query)
-    
-    print("-" * 70)
-    print("Starting the generation of the Data Class JSON file...")
-    print("-" * 70)
-    
-    for i in range(len(data_classes)):
-        for j in range(len(classes)):
-            
-            print("Generating JSON file for data class:", data_classes[i][1])
-            
-            result = {
-                "data": {
-                    "id": data_classes[i][0],
-                    "name": data_classes[i][1],
-                    "description": data_classes[i][2]
-                },
-                "classes": [
-                    {
-                        "id": classes[j][0],
-                        "name": classes[j][1],
-                        "description": classes[j][2]
-                    }
-                ]
-            }
-            
-            filename = f"{data_classes[i][1].lower().replace(' ', '_')}.json"
-            generate_json_file(result, output_dir, filename)
+    rows = execute_query("""
+        SELECT DISTINCT dc.id_data, c.id, c.name, c.description
+        FROM data_class dc
+        JOIN class c ON c.id = dc.id_class
+        ORDER BY dc.id_data, c.id
+    """)
+    classes = defaultdict(list)
+    for dataset_id, class_id, name, description in rows:
+        classes[dataset_id].append(_metadata(class_id, name, description))
+
+    for dataset in _datasets():
+        _write_config("classes", dataset, classes=classes[dataset["id"]])
 
 
 def generate_filter_json_files():
-    output_dir = './output/config/filters'
-    
-    get_filter_data_query = 'SELECT id, name, description FROM "data";'
-    filter_data_result = execute_query(get_filter_data_query)
-    
-    print("\n" + "-" * 70)
-    print("Starting the generation of the Filter JSON file...")
-    print("-" * 70)
-    
-    for i in range(len(filter_data_result)):
-        
-        print("Generating JSON file for filter data:", filter_data_result[i][1])
-        
-        result = {
-            "id": filter_data_result[i][0],
-            "name": filter_data_result[i][1],
-            "description": filter_data_result[i][2]
-        }
-        
-        filename = f"{filter_data_result[i][1].lower().replace(' ', '_')}.json"
-        generate_json_file(result, output_dir, filename)
-    
-    
+    for dataset in _datasets():
+        _write_config("filters", dataset)
+
+
 def generate_lois_json_files():
-    output_dir = './output/config/lois'
-    
-    get_filter_data_query = 'SELECT id, name, description FROM "data";'
-    get_loi_data_query = 'SELECT id, name FROM loi l ;'
-    
-    filter_data_result = execute_query(get_filter_data_query)
-    loi_data_result = execute_query(get_loi_data_query)
-        
-    print("\n" + "-" * 70)
-    print("Starting the generation of the LOI JSON file...")
-    print("-" * 70)
-    
-    for i in range(len(filter_data_result)):
-        
-        print("Generating JSON file for loi data:", filter_data_result[i][1])
-        
-        lois_list = []
-        for j in range(len(loi_data_result)):            
-            lois_list.append({
-                "gid": loi_data_result[j][0],
-                "name": loi_data_result[j][1],
-                "loinames": []
-            })
-        
-        result = {
-            "data": {
-                "id": filter_data_result[i][0],
-                "name": filter_data_result[i][1],
-                "description": filter_data_result[i][2]
-            },
-            "lois": lois_list
+    rows = execute_query("""
+        SELECT DISTINCT dl.id_data, l.id, l.name
+        FROM data_loi_loinames dl
+        JOIN loi_loinames ll ON ll.id = dl.id_loi_loinames
+        JOIN loi l ON l.id = ll.id_loi
+        ORDER BY dl.id_data, l.id
+    """)
+    lois = defaultdict(list)
+    for dataset_id, loi_id, name in rows:
+        lois[dataset_id].append({"gid": loi_id, "name": name, "loinames": []})
+
+    for dataset in _datasets():
+        _write_config("lois", dataset, lois=lois[dataset["id"]])
+
+
+def _date_parts(value):
+    return {"year": value.year, "month": value.month, "day": value.day}
+
+
+def generate_periods_json_files():
+    rows = execute_query("""
+        SELECT id_data, start_date, end_date
+        FROM period
+        ORDER BY id_data, end_date, start_date
+    """)
+    periods = defaultdict(dict)
+    for dataset_id, start, end in rows:
+        # Match the published mask start date in config/periods.
+        if start == date(1500, 8, 1):
+            start = date(1500, 8, 10)
+        periods[dataset_id][(start, end)] = {
+            "startDate": _date_parts(start),
+            "endDate": _date_parts(end),
+            "features": [],
         }
-        
-        
-        filename = f"{filter_data_result[i][1].lower().replace(' ', '_')}.json"
-        generate_json_file(result, output_dir, filename)
-        
-        
-def generate_periods_json_files():    
-    output_dir = './output/config/periods'
-    
-    get_filter_data_query = 'SELECT id, name, description FROM "data";'
-    get_period_data_query = 'SELECT d.id, p.start_date, p.end_date   FROM "data" d inner join "period" p on p.id_data = d.id'
-       
-    filter_data_result = execute_query(get_filter_data_query)
-    period_data_result = execute_query(get_period_data_query)
-    
-    print("\n" + "-" * 70)
-    print("Starting the generation of the Period JSON file...")
-    print("-" * 70)
-    
-    periods_list = []
-    for j in range(len(period_data_result)):        
-        periods_list.append({
-            "id": period_data_result[j][0],
-            "start_date": period_data_result[j][1],
-            "end_date": period_data_result[j][2]
-        })
-    
-    for i in range(len(filter_data_result)):  
-        
-        print("Generating JSON file for period data:", filter_data_result[i][1])
-        
-        period_list = []    
-        for period in periods_list:
-            if period['id'] == filter_data_result[i][0]:                            
-                period_list.append({
-                    "startDate": {
-                        "year": period['start_date'].year,
-                        "month": period['start_date'].month,
-                        "day": period['start_date'].day
-                    },
-                    "endDate": {
-                        "year": period['end_date'].year,
-                        "month": period['end_date'].month,
-                        "day": period['end_date'].day
-                    },
-                    "features": []
-                })
-        
-        result = {
-            "data": {
-                "id": filter_data_result[i][0],
-                "name": filter_data_result[i][1],
-                "description": filter_data_result[i][2]
-            },
-            "periods": period_list
-        }
-        
-        filename = f"{filter_data_result[i][1].lower().replace(' ', '_')}.json"
-        generate_json_file(result, output_dir, filename)
-        
+
+    for dataset in _datasets():
+        _write_config("periods", dataset, periods=list(periods[dataset["id"]].values()))
+
+
+def _municipality_name(name, codibge):
+    name_parts = name.rsplit("_", 1)
+    code = str(codibge)
+    state = IBGE_STATES.get(code[:2]) if len(code) == 7 else None
+    suffix = name_parts[1].upper() if len(name_parts) == 2 else None
+    if suffix in STATE_SUFFIXES or suffix in STATE_ABBREVIATIONS:
+        municipality = name_parts[0].replace("_", " ")
+        if suffix in STATE_SUFFIXES and (state is None or suffix == state.upper()):
+            return f"{municipality}_{name_parts[1]}"
+    else:
+        municipality = name.replace("_", " ")
+    if len(code) != 7 or state is None:
+        raise ValueError(f"Cannot determine the state of {name!r} from codibge {codibge!r}")
+    return f"{municipality}_{state}"
+
+
 def generate_loinames_json_files():
-    output_dir = './output/config/loinames'
-    
-    get_filter_data_query = 'SELECT id, name, description FROM "data";'
-    get_loinames_data_query = '''
-        select dll.id_data, d."name", dll.id_loi_loinames, l.id, l."name", ln.name as "loiname", ln.codibge from data_loi_loinames dll 
-        inner join data d on d.id = dll.id_data
-        inner join loi_loinames ll on ll.id = dll.id_loi_loinames
-        inner join loi l on l.id = ll.id_loi 
-        inner join loinames ln on ln.gid = ll.gid_loinames 
-        order by id
-    '''    
-    
-    filter_data_result = execute_query(get_filter_data_query)
-    loinames_data_result = execute_query(get_loinames_data_query)
-    
-    print("\n" + "-" * 70)
-    print("Starting the generation of the LOI Names JSON file...")
-    print("-" * 70)
-    
-    for filtered_item in filter_data_result:
-        grouped_loinames = {}
-        
-        for loi_item in loinames_data_result:
-            if filtered_item[0] == loi_item[0]:
-                group_id = loi_item[3]  # Group ID
-                
-                if group_id not in grouped_loinames:
-                    grouped_loinames[group_id] = []  # Create a new group if it doesn't exist
-                
-                grouped_loinames[group_id].append(loi_item)  # Append the LOI item to the group
-        
-        lois_grouped_data = {}
-        
-        for group_id, loi_items in grouped_loinames.items():
-            for loi in loi_items:
-                loi_group_id = loi[3]
-                loi_group_name = loi[4]
-                
-                if loi_group_id not in lois_grouped_data:
-                    lois_grouped_data[loi_group_id] = {
-                        "gid": loi_group_id,
-                        "name": loi_group_name,
-                        "loinames": []
-                    }
-                
-                loi_entry = {
-                    "gid": loi[2],
-                    "loiname": loi[5]
-                }
-                
-                if loi_group_id == 2:
-                    loi_entry["codibge"] = loi[6]
-                
-                lois_grouped_data[loi_group_id]["loinames"].append(loi_entry)
-        
-        result_json = {
-            "data": {
-                "id": filtered_item[0],
-                "name": filtered_item[1],
-                "description": filtered_item[2]
-            },
-            "lois": list(lois_grouped_data.values())
-        }
-        
-        json_filename = f"{filtered_item[1].lower().replace(' ', '_')}.json"
-        generate_json_file(result_json, output_dir, json_filename)           
+    rows = execute_query("""
+        SELECT DISTINCT dl.id_data, l.id, l.name, n.gid, n.name, n.codibge
+        FROM data_loi_loinames dl
+        JOIN loi_loinames ll ON ll.id = dl.id_loi_loinames
+        JOIN loi l ON l.id = ll.id_loi
+        LEFT JOIN loinames n ON n.gid = ll.gid_loinames
+        ORDER BY dl.id_data, l.id, n.gid
+    """)
+    lois = defaultdict(dict)
+    for dataset_id, loi_id, loi_name, gid, name, codibge in rows:
+        groups = lois[dataset_id]
+        if loi_id not in groups:
+            groups[loi_id] = {"gid": loi_id, "name": loi_name, "loinames": []}
+        if gid is not None:
+            if loi_name == "mun":
+                if codibge is None:
+                    raise ValueError(f"Municipality {name!r} (gid {gid}) has no codibge")
+                name = _municipality_name(name, codibge)
+            if loi_name == "uf" and codibge is not None and str(codibge) not in IBGE_STATES:
+                raise ValueError(f"Invalid codibge for state {name!r} (gid {gid}): {codibge!r}")
+            entry = {"gid": gid, "loiname": name}
+            if loi_name in ("mun", "uf") and codibge is not None:
+                entry["codibge"] = codibge
+            groups[loi_id]["loinames"].append(entry)
+
+    for dataset in _datasets():
+        _write_config("loinames", dataset, lois=list(lois[dataset["id"]].values()))
+
 
 def generate_data_json_files():
 
